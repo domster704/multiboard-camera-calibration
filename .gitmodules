@@ -1,0 +1,3 @@
+[submodule "multiboard-camera-calibration-dataset"]
+	path = multiboard-camera-calibration-dataset
+	url = https://github.com/domster704/multiboard-camera-calibration-dataset.git
