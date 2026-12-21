@@ -25,7 +25,7 @@ def main() -> None:
     files: list[AnnotationInput]
     series: dict[int, str] | None = None
     if images:
-        output_dir = settings.results / "incoming"
+        output_dir = settings.results / "annotations" / "incoming"
         start = 1 + max(int(record["id"]) for record in manifest)
         files = [
             (frame_id, path, settings.expected_boards)
@@ -34,7 +34,7 @@ def main() -> None:
     else:
         print("Нет новых JPEG. Проверка снимков из манифеста.")
         series = {int(record["id"]): record["series"] for record in manifest}
-        output_dir = settings.results / "annotation_check"
+        output_dir = settings.results / "annotations" / "check"
         files = [
             (int(record["id"]), root / record["path"], int(record["detected_boards"]))
             for record in manifest

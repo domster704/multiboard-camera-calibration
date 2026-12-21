@@ -52,9 +52,12 @@ def run_study(settings: Settings) -> None:
     cv2.setNumThreads(settings.threads)
 
     frames = load(root)
-    execute(frames, root, output_dir, "corners.csv")
+    calibration = output_dir / "calibration"
+    execute(frames, root, calibration / "original", "corners.csv")
 
     if settings.audit:
-        updated = audit(frames, output_dir)
-        execute(updated, root, output_dir / "redetected", "corners_sb.csv")
-        compare(output_dir, rows(root / "S24_manifest.csv"))
+        audit_dir = output_dir / "audit"
+        audit_dir.mkdir(exist_ok=True)
+        updated = audit(frames, audit_dir)
+        execute(updated, root, calibration / "redetected", "corners_sb.csv")
+        compare(calibration, audit_dir, rows(root / "S24_manifest.csv"))

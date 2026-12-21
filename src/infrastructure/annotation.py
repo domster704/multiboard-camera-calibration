@@ -4,7 +4,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from domain.models import SIDE, SIZE, Grid
+from domain.models import SIDE, SIZE, Grid, Group
 from infrastructure.dataset import GrayImage, decode_grayscale
 from infrastructure.detection import detect
 from infrastructure.report import CornerRow, corner_rows, table
@@ -98,7 +98,7 @@ def annotate(
         seen.add(digest)
 
         board_count = len(boards)
-        include_dropout = board_count >= 4 and status == "ok"
+        include_dropout = path.parent.name == Group.DROPOUT and board_count >= 4 and status == "ok"
 
         for board_number, grid in enumerate(boards, 1):
             points.extend(corner_rows(frame_id, board_number, grid))

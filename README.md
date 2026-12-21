@@ -18,7 +18,18 @@ uv run --locked python src/main.py
 
 ## Результаты
 
-- `results/summary.json` — сводка по группам и количеству досок
-- `results/frames.csv` — результаты по каждому кадру
-- `results/cases.csv` — отдельные калибровки. При `omitted=0` использованы все доски
-- `results/sensitivity.svg` — график изменения фокусного расстояния
+- `results/calibration/original/` — расчёт по разметке датасета. Начните с `summary.json` и `frames.csv`.
+- `results/calibration/redetected/` — тот же расчёт после повторного поиска углов.
+- `results/audit/` — сравнение двух прогонов.
+- `results/annotations/` — разметка и превью из `src/annotate.py` и `src/prepare_dataset.py`.
+
+Для проверки разметки и воспроизведения материалов статьи после `src/main.py` выполните команды из корня проекта.
+
+```powershell
+uv run --locked python src/annotate.py
+uv run --locked python results/scripts/compare_single_and_pair_dropout.py
+uv run --locked python results/scripts/summarize_board_exclusions.py
+uv run --locked python results/scripts/prepare_article_figures.py
+```
+
+На исходном датасете проверка всех 117 кадров сохраняется в `results/annotations/check/`. Парные исключения попадают в `results/experiments/pair_dropout/`, сводная таблица и рисунки в `results/scripts/assets/`. Скрипт также копирует рисунки в `multiboard-camera-calibration-article/figures/`.

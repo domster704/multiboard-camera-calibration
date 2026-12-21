@@ -64,4 +64,4 @@ def prepare(root: Path, output_dir: Path) -> None:
 if __name__ == "__main__":
     settings = load_settings()
     cv2.setNumThreads(settings.threads)
-    prepare(settings.assets, settings.results / "annotations")
+    prepare(settings.assets, settings.results / "annotations" / "session_81_117")

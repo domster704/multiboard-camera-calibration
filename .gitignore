@@ -5,4 +5,8 @@
 .pytest_cache/
 __pycache__/
 .idea
-results
+/results/*
+!/results/scripts/
+/results/scripts/assets/
+/releases/
+/multiboard-camera-calibration-article/

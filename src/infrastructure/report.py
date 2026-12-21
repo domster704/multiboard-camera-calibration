@@ -28,12 +28,12 @@ def save_json(path: Path, record: Mapping[str, object]) -> None:
     )
 
 
-def compare(output_dir: Path, manifest: list[CsvRow]) -> None:
+def compare(calibration: Path, audit_dir: Path, manifest: list[CsvRow]) -> None:
     """Сопоставляет две разметки в пределах одного и того же кадра."""
     data: list[CsvRow] = []
     sources: dict[str, dict[str, CsvRow]] = {
         name: {record["id"]: record for record in rows(path / "frames.csv")}
-        for name, path in (("csv", output_dir), ("sb", output_dir / "redetected"))
+        for name, path in (("csv", calibration / "original"), ("sb", calibration / "redetected"))
     }
 
     for frame in manifest:
@@ -50,7 +50,7 @@ def compare(output_dir: Path, manifest: list[CsvRow]) -> None:
                 row[f"{name}_{key}"] = source[frame_id].get(key, "")
         data.append(row)
     table(
-        output_dir / "comparison.csv",
+        audit_dir / "comparison.csv",
         sorted(data, key=lambda record: int(record["detected_boards"])),
     )
 
