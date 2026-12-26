@@ -30,6 +30,8 @@ def fit(boards: tuple[Grid, ...]) -> Camera:
 
 def solve(
     boards: tuple[Grid, ...],
+    initial: Camera | None = None,
+    iterations: int = 30,
 ) -> tuple[Camera, tuple[FloatArray, ...], tuple[FloatArray, ...]]:
     """Возвращает и позы досок в том же оптимуме, что и параметры камеры."""
     if len(boards) < 2:
@@ -40,13 +42,27 @@ def solve(
         distortion: FloatArray
         rotations: tuple[FloatArray, ...]
         translations: tuple[FloatArray, ...]
+        flags = CALIBRATION_FLAGS
+        matrix = coefficients = None
+        if initial is not None:
+            flags |= cv2.CALIB_USE_INTRINSIC_GUESS
+            matrix = np.array(
+                [[initial.fx, 0, initial.cx], [0, initial.fy, initial.cy], [0, 0, 1.0]]
+            )
+            coefficients = np.array([initial.k1, initial.k2, 0.0, 0.0, 0.0])
+
         rms, camera_matrix, distortion, rotations, translations = cv2.calibrateCamera(
             [BOARD_POINTS] * len(boards),
             [np.asarray(grid, np.float32) for grid in boards],
             SIZE,
-            None,
-            None,
-            flags=CALIBRATION_FLAGS,
+            matrix,
+            coefficients,
+            flags=flags,
+            criteria=(
+                cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS,
+                iterations,
+                float(np.finfo(float).eps),
+            ),
         )
 
         if not (

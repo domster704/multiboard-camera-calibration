@@ -6,18 +6,18 @@ from time import perf_counter
 
 import cv2
 
-from config import load_settings
-from domain.models import Frame, Grid, Group
+from config import Settings, load_settings
+from domain.models import Camera, Frame, Grid, Group
 from infrastructure.dataset import load
 from infrastructure.report import table
-from infrastructure.vision import fit, validate
+from infrastructure.vision import solve, validate
 
-type Batch = tuple[Frame, tuple[Grid, ...], tuple[tuple[int, ...], ...], int]
+type Batch = tuple[Frame, tuple[Grid, ...], tuple[tuple[int, ...], ...], int, Camera | None]
 
 
 def evaluate(batch: Batch) -> list[dict[str, object]]:
     """Перекалибрует подмножества и проверяет каждое на одних и тех же снимках."""
-    frame, controls, subsets, threads = batch
+    frame, controls, subsets, threads, initial = batch
     cv2.setNumThreads(threads)
     records: list[dict[str, object]] = []
     for removed in subsets:
@@ -30,7 +30,7 @@ def evaluate(batch: Batch) -> list[dict[str, object]]:
         records.append(record)
         start = perf_counter()
         try:
-            camera = fit(remaining)
+            camera = solve(remaining, initial)[0]
         except ArithmeticError:
             record["status"] = "fit_failed"
             continue
@@ -50,10 +50,10 @@ def evaluate(batch: Batch) -> list[dict[str, object]]:
     return records
 
 
-def main() -> None:
+def enumerate_cases(
+    frames: list[Frame], settings: Settings, initial: Camera | None = None
+) -> list[dict[str, object]]:
     """Создаёт независимую таблицу фактических исходов для проверки прогноза."""
-    settings = load_settings()
-    frames = load(settings.assets)
     controls = tuple(
         grid for frame in frames if frame.group == Group.HOLDOUT for grid in frame.boards
     )
@@ -65,10 +65,10 @@ def main() -> None:
         subsets = (
             subset for k in range(count - 2) for subset in combinations(range(1, count + 1), k)
         )
-        batches.extend((frame, controls, chunk, settings.threads) for chunk in batched(subsets, 48))
+        batches.extend(
+            (frame, controls, chunk, settings.threads, initial) for chunk in batched(subsets, 48)
+        )
 
-    output = settings.results / "robustness"
-    output.mkdir(parents=True, exist_ok=True)
     records = []
     started = perf_counter()
     with ProcessPoolExecutor(max_workers=min(settings.workers, 61)) as pool:
@@ -76,8 +76,16 @@ def main() -> None:
             records.extend(batch)
             if index % 50 == 0:
                 print(f"{index}/{len(batches)} | {perf_counter() - started:.1f} с", flush=True)
-    table(output / "observations.csv", records)
     print(len(records), perf_counter() - started)
+    return records
+
+
+def main() -> None:
+    """Сохраняет результаты обычного перебора."""
+    settings = load_settings()
+    output = settings.results / "robustness"
+    output.mkdir(parents=True, exist_ok=True)
+    table(output / "observations.csv", enumerate_cases(load(settings.assets), settings))
 
 
 if __name__ == "__main__":
