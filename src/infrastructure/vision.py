@@ -25,6 +25,13 @@ def fit(boards: tuple[Grid, ...]) -> Camera:
     Raises:
         ArithmeticError: Если решение некорректно или мишень за камерой.
     """
+    return solve(boards)[0]
+
+
+def solve(
+    boards: tuple[Grid, ...],
+) -> tuple[Camera, tuple[FloatArray, ...], tuple[FloatArray, ...]]:
+    """Возвращает и позы досок в том же оптимуме, что и параметры камеры."""
     if len(boards) < 2:
         raise ArithmeticError("Недостаточно плоскостей")
 
@@ -53,7 +60,7 @@ def fit(boards: tuple[Grid, ...]) -> Camera:
         for rotation, translation in zip(rotations, translations, strict=True):
             check_depth(rotation, translation)
 
-        return Camera(
+        camera = Camera(
             fx=float(camera_matrix[0, 0]),
             fy=float(camera_matrix[1, 1]),
             cx=float(camera_matrix[0, 2]),
@@ -62,6 +69,7 @@ def fit(boards: tuple[Grid, ...]) -> Camera:
             k2=float(distortion.flat[1]),
             train_rms_px=float(rms),
         )
+        return camera, rotations, translations
     except cv2.error as exc:
         raise ArithmeticError(exc.err) from exc
 

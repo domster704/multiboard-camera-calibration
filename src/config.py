@@ -15,6 +15,11 @@ class Settings:
     audit: bool
     threads: int
     expected_boards: int
+    workers: int = 12
+    angle_deg: int = 30
+    shift_pct: int = 5
+    budget: int = 32
+    seed: int = 20261226
 
 
 def load_settings(path: Path = ROOT / ".env") -> Settings:
@@ -59,10 +64,19 @@ def load_settings(path: Path = ROOT / ".env") -> Settings:
     if audit_flag not in {"true", "false"}:
         raise ValueError("AUDIT принимает true или false")
 
+    angle = positive_integer("ANGLE_DEG") if "ANGLE_DEG" in values else 30
+    if angle > 90:
+        raise ValueError("ANGLE_DEG не должен превышать 90 градусов")
+
     return Settings(
         assets=assets,
         results=results,
         audit=audit_flag == "true",
         threads=positive_integer("OPENCV_THREADS"),
         expected_boards=positive_integer("EXPECTED_BOARDS"),
+        seed=positive_integer("SEED") if "SEED" in values else 20261226,
+        budget=positive_integer("BUDGET") if "BUDGET" in values else 32,
+        shift_pct=positive_integer("SHIFT_PCT") if "SHIFT_PCT" in values else 5,
+        angle_deg=angle,
+        workers=positive_integer("WORKERS") if "WORKERS" in values else 12,
     )
